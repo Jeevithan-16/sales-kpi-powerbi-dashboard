@@ -1,0 +1,36 @@
+// ---------- Date table (New table) ----------
+Date =
+ADDCOLUMNS (
+    CALENDAR ( MIN ( vw_fact_sales[order_date] ), MAX ( vw_fact_sales[order_date] ) ),
+    "Year", YEAR ( [Date] ),
+    "Month No", MONTH ( [Date] ),
+    "Month", FORMAT ( [Date], "MMM YYYY" )
+)
+
+// ---------- Core KPIs ----------
+Total Revenue = SUM ( vw_fact_sales[revenue] )
+Total Orders = DISTINCTCOUNT ( vw_fact_sales[order_id] )
+Avg Order Value = DIVIDE ( [Total Revenue], [Total Orders] )
+Units Sold = SUM ( vw_fact_sales[quantity] )
+Active Customers = DISTINCTCOUNT ( vw_fact_sales[customer_id] )
+
+// ---------- Time intelligence ----------
+Revenue LY = CALCULATE ( [Total Revenue], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )
+YoY % = DIVIDE ( [Total Revenue] - [Revenue LY], [Revenue LY] )
+Revenue YTD = TOTALYTD ( [Total Revenue], 'Date'[Date] )
+Revenue MoM % =
+VAR prev = CALCULATE ( [Total Revenue], DATEADD ( 'Date'[Date], -1, MONTH ) )
+RETURN DIVIDE ( [Total Revenue] - prev, prev )
+
+// ---------- Targets ----------
+Target = SUMX ( VALUES ( employees[employee_id] ), CALCULATE ( MAX ( employees[monthly_target] ) ) ) * DISTINCTCOUNT ( 'Date'[Month] )
+Achievement % = DIVIDE ( [Total Revenue], [Target] )
+
+// ---------- Ranking ----------
+Product Rank = RANKX ( ALL ( products[product_name] ), [Total Revenue] )
+Employee Rank = RANKX ( ALL ( employees[employee_name] ), [Total Revenue] )
+
+// ---------- Operations ----------
+Avg Delivery Days = AVERAGE ( vw_shipments[delivery_days] )
+Late Delivery % = DIVIDE ( SUM ( vw_shipments[is_late] ), COUNTROWS ( vw_shipments ) )
+Avg Days to Pay = AVERAGE ( vw_payments[days_to_pay] )
